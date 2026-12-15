@@ -1,14 +1,17 @@
-// 화면 코드는 백엔드 API(/api/...)에만 요청합니다. DB에 직접 접근하지 않습니다.
-const listEl = document.getElementById('list');
-const filterEl = document.getElementById('filter');
-const errorEl = document.getElementById('error');
+// 화면 코드는 백엔드 API(/api/...)에만 요청합니다. Supabase에 직접 접근하지 않고 키도 갖고 있지 않습니다.
+// 로그인 토큰은 서버가 httpOnly 쿠키로 관리하므로 이 코드에서는 보이지 않습니다.
+const $ = (id) => document.getElementById(id);
+const listEl = $('list');
+const filterEl = $('filter');
+const errorEl = $('error');
+const authMsg = $('auth-msg');
 let currentTag = '';
 
+class AuthError extends Error {}
+
 async function api(url, options) {
-  const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  });
+  const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...options });
+  if (res.status === 401 && !url.startsWith('/api/auth/')) throw new AuthError('로그인이 필요합니다.');
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.error || '요청에 실패했습니다.');
@@ -28,7 +31,23 @@ function today() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function showError(e) { errorEl.textContent = e ? e.message : ''; }
+function showError(e) {
+  if (e instanceof AuthError) return showAuth();
+  errorEl.textContent = e ? e.message : '';
+}
+
+function showAuth(message = '', ok = false) {
+  $('app').hidden = true;
+  $('auth').hidden = false;
+  authMsg.textContent = message;
+  authMsg.className = ok ? 'ok' : '';
+}
+
+function showApp(email) {
+  $('auth').hidden = true;
+  $('app').hidden = false;
+  $('who').textContent = email;
+}
 
 async function renderFilter() {
   const tags = await api('/api/tags');
@@ -72,12 +91,44 @@ async function act(fn) {
   try { await fn(); await refresh(); } catch (e) { showError(e); }
 }
 
-document.getElementById('add-form').onsubmit = (ev) => {
+async function start() {
+  try {
+    const me = await api('/api/me');
+    showApp(me.email);
+    refresh();
+  } catch (e) {
+    showAuth();
+  }
+}
+
+async function submitAuth(kind) {
+  const email = $('email').value;
+  const password = $('password').value;
+  if (!$('auth-form').reportValidity()) return;
+  try {
+    const r = await api('/api/auth/' + kind, { method: 'POST', body: JSON.stringify({ email, password }) });
+    if (r.needsConfirmation) return showAuth('가입 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.', true);
+    $('password').value = '';
+    start();
+  } catch (e) {
+    showAuth(e.message);
+  }
+}
+
+$('auth-form').onsubmit = (ev) => { ev.preventDefault(); submitAuth('login'); };
+$('signup-btn').onclick = () => submitAuth('signup');
+$('logout').onclick = async () => {
+  await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+  currentTag = '';
+  showAuth();
+};
+
+$('add-form').onsubmit = (ev) => {
   ev.preventDefault();
-  const titleInput = document.getElementById('title');
-  const tagsInput = document.getElementById('tags');
+  const titleInput = $('title');
+  const tagsInput = $('tags');
+  const dueInput = $('due');
   const tags = tagsInput.value.split(',').map((s) => s.trim().replace(/^#/, '')).filter(Boolean);
-  const dueInput = document.getElementById('due');
   act(async () => {
     await api('/api/todos', { method: 'POST', body: JSON.stringify({ title: titleInput.value, tags, due_date: dueInput.value || null }) });
     titleInput.value = '';
@@ -87,4 +138,4 @@ document.getElementById('add-form').onsubmit = (ev) => {
   });
 };
 
-refresh();
+start();

@@ -8,16 +8,33 @@
 </head>
 <body>
   <main>
-    <h1>할 일</h1>
-    <form id="add-form">
-      <input id="title" placeholder="할 일을 입력하세요" maxlength="200" autocomplete="off" required>
-      <input id="tags" placeholder="태그 (쉼표로 구분)" autocomplete="off">
-      <input id="due" type="date" aria-label="마감일">
-      <button type="submit">추가</button>
-    </form>
-    <p id="error" role="alert"></p>
-    <div id="filter"></div>
-    <ul id="list"></ul>
+    <section id="auth" hidden>
+      <h1>로그인</h1>
+      <form id="auth-form">
+        <input id="email" type="email" placeholder="이메일" autocomplete="username" required>
+        <input id="password" type="password" placeholder="비밀번호 (8자 이상)" autocomplete="current-password" minlength="8" required>
+        <button type="submit" id="login-btn">로그인</button>
+        <button type="button" id="signup-btn" class="secondary">회원가입</button>
+      </form>
+      <p id="auth-msg" role="alert"></p>
+    </section>
+
+    <section id="app" hidden>
+      <header>
+        <h1>할 일</h1>
+        <span id="who"></span>
+        <button type="button" id="logout" class="secondary">로그아웃</button>
+      </header>
+      <form id="add-form">
+        <input id="title" placeholder="할 일을 입력하세요" maxlength="200" autocomplete="off" required>
+        <input id="tags" placeholder="태그 (쉼표로 구분)" autocomplete="off">
+        <input id="due" type="date" aria-label="마감일">
+        <button type="submit">추가</button>
+      </form>
+      <p id="error" role="alert"></p>
+      <div id="filter"></div>
+      <ul id="list"></ul>
+    </section>
   </main>
   <script src="app.js"></script>
 </body>
