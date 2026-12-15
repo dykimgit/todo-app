@@ -36,7 +36,21 @@ function showError(e) {
   errorEl.textContent = e ? e.message : '';
 }
 
+// 이전 사용자의 데이터가 다음 로그인 때 잠깐이라도 보이지 않도록 화면 상태를 모두 비웁니다.
+let generation = 0; // 화면을 비울 때마다 올려서, 늦게 도착한 이전 요청의 응답이 화면을 다시 채우지 못하게 합니다.
+
+function clearAppState() {
+  generation++;
+  currentTag = '';
+  listEl.replaceChildren();
+  filterEl.replaceChildren();
+  errorEl.textContent = '';
+  $('who').textContent = '';
+  $('add-form').reset();
+}
+
 function showAuth(message = '', ok = false) {
+  clearAppState();
   $('app').hidden = true;
   $('auth').hidden = false;
   authMsg.textContent = message;
@@ -50,7 +64,9 @@ function showApp(email) {
 }
 
 async function renderFilter() {
+  const gen = generation;
   const tags = await api('/api/tags');
+  if (gen !== generation) return;
   if (currentTag && !tags.includes(currentTag)) currentTag = '';
   filterEl.replaceChildren();
   if (!tags.length) return;
@@ -63,7 +79,9 @@ async function renderFilter() {
 }
 
 async function renderList() {
+  const gen = generation;
   const todos = await api('/api/todos' + (currentTag ? '?tag=' + encodeURIComponent(currentTag) : ''));
+  if (gen !== generation) return;
   listEl.replaceChildren();
   if (!todos.length) {
     listEl.append(el('li', { className: 'empty' }, '할 일이 없습니다.'));
@@ -119,7 +137,8 @@ $('auth-form').onsubmit = (ev) => { ev.preventDefault(); submitAuth('login'); };
 $('signup-btn').onclick = () => submitAuth('signup');
 $('logout').onclick = async () => {
   await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
-  currentTag = '';
+  $('email').value = '';
+  $('password').value = '';
   showAuth();
 };
 
