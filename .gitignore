@@ -1,0 +1,6 @@
+.env
+todo.db
+todo.db-wal
+todo.db-shm
+todo.db-journal
+node_modules/

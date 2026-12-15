@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Todo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>할 일</h1>
+    <form id="add-form">
+      <input id="title" placeholder="할 일을 입력하세요" maxlength="200" autocomplete="off" required>
+      <input id="tags" placeholder="태그 (쉼표로 구분)" autocomplete="off">
+      <input id="due" type="date" aria-label="마감일">
+      <button type="submit">추가</button>
+    </form>
+    <p id="error" role="alert"></p>
+    <div id="filter"></div>
+    <ul id="list"></ul>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
